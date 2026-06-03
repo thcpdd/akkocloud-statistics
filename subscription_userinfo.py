@@ -68,15 +68,19 @@ def get_traffic(html: str) -> dict | None:
     text = re.sub(r"<[^>]+>", " ", html)
     text = re.sub(r"\s+", " ", text).strip()
     # text 中会出现: "...流量统计 ... 13.42 GB 已用 ... 500 GB 总量 ..."
-    used_match = re.search(r"流量统计.*?([\d.]+)\s*GB\s*已用", text)
-    total_match = re.search(r"流量统计.*?([\d.]+)\s*GB\s*总量", text)
+    used_match = re.search(r"流量统计.*?([\d.]+)\s*(MB|GB)\s*已用", text)
+    total_match = re.search(r"流量统计.*?([\d.]+)\s*(MB|GB)\s*总量", text)
 
     if not used_match or not total_match:
         return None
 
+    def to_bytes(value: str, unit: str) -> int:
+        multiplier = 1024 ** 3 if unit == "GB" else 1024 ** 2
+        return int(float(value) * multiplier)
+
     return {
-        "used": int(float(used_match.group(1)) * 1024 ** 3),
-        "total": int(float(total_match.group(1)) * 1024 ** 3),
+        "used": to_bytes(used_match.group(1), used_match.group(2)),
+        "total": to_bytes(total_match.group(1), total_match.group(2)),
     }
 
 
